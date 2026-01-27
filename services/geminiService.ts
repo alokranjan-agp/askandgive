@@ -108,7 +108,7 @@ export const findMemberMatches = async (
     gives: c.gives
   }));
 
-  const prompt = `
+    const prompt = `
     I am looking for business networking matches.
     
     TARGET MEMBER: "${targetMember.name}"
@@ -130,7 +130,9 @@ export const findMemberMatches = async (
     4. **SCORE**: Assign a confidence score (0-100). Only return matches with score > 60.
     5. **CRITICAL**: ONLY match "Target's ASK" with "Candidate's GIVE". Do NOT look at Candidate's ASKS.
 
-    Output a JSON array of match objects.
+    OUTPUT FORMAT:
+    Return a valid JSON array of objects. Do not use Markdown code blocks.
+    Example: [{"member": "Name", "give": "Service", "matchingAsk": "Ask", "score": 90, "reason": "Reason"}]
   `;
 
   try {
@@ -139,28 +141,15 @@ export const findMemberMatches = async (
       contents: prompt,
       config: {
         tools: [{ googleSearch: {} }],
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.ARRAY,
-          items: {
-            type: Type.OBJECT,
-            properties: {
-              member: { type: Type.STRING },
-              give: { type: Type.STRING },
-              matchingAsk: { type: Type.STRING },
-              score: { type: Type.NUMBER },
-              reason: { type: Type.STRING }
-            },
-            required: ['member', 'give', 'matchingAsk', 'score', 'reason']
-          }
-        }
       }
     });
 
     const text = response.text;
     if (!text) return [];
 
-    const data = JSON.parse(text) as SmartMatch[];
+    // Strip markdown code blocks if present
+    const cleanedText = text.replace(/```json/g, '').replace(/```/g, '').trim();
+    const data = JSON.parse(cleanedText) as SmartMatch[];
     return data.sort((a, b) => b.score - a.score);
 
   } catch (error) {
